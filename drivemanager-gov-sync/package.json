@@ -1,0 +1,25 @@
+{
+  "name": "drivemanager-gov-worker",
+  "version": "0.2.33",
+  "private": true,
+  "type": "module",
+  "description": "Autonomous Gov sync for DriveManager (schedule / tray / Docker)",
+  "scripts": {
+    "start": "node src/index.mjs full-sync",
+    "full-sync": "node src/index.mjs full-sync",
+    "sync-results": "node src/index.mjs sync-results",
+    "login-check": "node src/index.mjs login-check",
+    "daemon": "node src/index.mjs daemon",
+    "schedule": "node src/index.mjs schedule-show",
+    "app": "npm --prefix app start",
+    "installer:win": "npm --prefix app run installer:win"
+  },
+  "engines": {
+    "node": ">=20"
+  },
+  "dependencies": {
+    "@aws-sdk/client-s3": "^3.758.0",
+    "pdfjs-dist": "^3.11.174",
+    "playwright": "1.49.1"
+  }
+}

@@ -1,0 +1,45 @@
+name: "DriveManager Gov Sync"
+description: "Αυτόνομος συγχρονισμός Gov (drivers-vehicles.services.gov.gr) για DriveManager"
+version: "0.2.35"
+slug: "drivemanager_gov_sync"
+init: false
+startup: "application"
+boot: "auto"
+arch:
+  - aarch64
+  - amd64
+options:
+  dm_email: ""
+  dm_password: ""
+  gov_username: ""
+  gov_password: ""
+  schedule_enabled: true
+  schedule_times_per_day: 3
+  schedule_from: "08:00"
+  schedule_to: "18:00"
+  schedule_days: "1,2,3,4,5"
+  max_students: 25
+  grace_hours: 1
+  dry_run: false
+  timezone: "Europe/Athens"
+schema:
+  dm_email: str
+  dm_password: password
+  gov_username: str
+  gov_password: password
+  supabase_url: str?
+  supabase_anon_key: password?
+  school_user_id: str?
+  r2_account_id: str?
+  r2_access_key_id: str?
+  r2_secret_access_key: password?
+  r2_school_docs_bucket: str?
+  schedule_enabled: bool
+  schedule_times_per_day: int(1,24)
+  schedule_from: str
+  schedule_to: str
+  schedule_days: str
+  max_students: int(1,500)
+  grace_hours: int(0,72)
+  dry_run: bool
+  timezone: str
