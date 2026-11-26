@@ -605,6 +605,11 @@ export function profileToStudentPatch(pairs) {
     [/e-?mail|email|ηλεκτρονικ.*ταχυδρομ/, "email"],
     [/κινητ/, "mobile"],
     [/τηλεφων|τηλ\b/, "phone"],
+    [/^χωρα$|^χωρα\s/, "birthCountry"],
+    [/^τοπος$|τοπος\s*γενν/, "birthPlace"],
+    [/^δημος$|^πολη$/, "city"],
+    [/διευθυνση\s*κατοικ|^διευθυνση$/, "street"],
+    [/ταχυδρομικ|^τ\.?κ\.?$/, "postalCode"],
   ];
   for (const pair of pairs || []) {
     const label = fold(pair.label);
@@ -618,8 +623,19 @@ export function profileToStudentPatch(pairs) {
         let y = Number(m[3]);
         if (y < 100) y += 2000;
         patch.dob = `${y}-${String(Number(m[2])).padStart(2, "0")}-${String(Number(m[1])).padStart(2, "0")}`;
-      } else if (key === "afm" || key === "amka") patch[key] = digits(value);
-      else patch[key] = value;
+      } else if (key === "afm" || key === "amka" || key === "postalCode") {
+        patch[key] = digits(value);
+      } else if (key === "street") {
+        const sm = value.match(/^(.+?)\s+(\d+[A-Za-zΑ-Ωα-ω]?)$/);
+        if (sm) {
+          patch.street = sm[1].trim();
+          if (!patch.streetNo) patch.streetNo = sm[2].trim();
+        } else {
+          patch.street = value;
+        }
+      } else {
+        patch[key] = value;
+      }
       break;
     }
   }

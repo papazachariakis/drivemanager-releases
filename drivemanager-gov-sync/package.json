@@ -1,6 +1,6 @@
 {
   "name": "drivemanager-gov-worker",
-  "version": "0.2.39",
+  "version": "0.2.40",
   "private": true,
   "type": "module",
   "description": "Autonomous Gov sync for DriveManager (schedule / tray / Docker)",

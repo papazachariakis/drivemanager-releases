@@ -919,7 +919,7 @@ async function enrichCandidates(page, store, rows) {
             }
           });
           profiles += 1;
-          console.log(`  ✓ στοιχεία ${fullName || afm}`);
+          console.log(`  ✓ στοιχεία ${fullName || afm} (${Object.keys(patch).join(",") || "κενό"})`);
         }
       }
 
