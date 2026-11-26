@@ -223,6 +223,8 @@ export function buildOpenDetailScript({ afm, fullName, fullNameLatin }) {
       return t.length >= 3 && (names.some((n) => t.includes(n.slice(0, 6))) || /[a-zα-ω]/i.test(t));
     });
     if (nameLink) { try { nameLink.click(); } catch (e) { return { ok: false, error: String(e) }; } return { ok: true, via: "click-name", href: hrefOf(nameLink) }; }
+    const createLink = anchors.find((a) => isCreate(hrefOf(a)));
+    if (createLink) { try { createLink.click(); } catch (e) { return { ok: false, error: String(e) }; } return { ok: true, via: "click-create", href: hrefOf(createLink) }; }
     let navigate = "";
     for (const a of anchors) {
       const v = toViewHref(hrefOf(a));
