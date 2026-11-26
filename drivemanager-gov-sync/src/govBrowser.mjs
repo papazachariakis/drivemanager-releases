@@ -902,10 +902,16 @@ export async function scrapeCandidateProfile(page, { afm, fullName, fullNameLati
   const opened = await page.evaluate(buildOpenDetailScript({ afm: digits, fullName, fullNameLatin }));
   if (!opened?.ok) return opened;
 
+  let createPairs = [];
   const tNav = Date.now();
   while (Date.now() - tNav < 18000) {
     if (/\/view(\?|$|\/)/i.test(page.url()) && !/\/create/i.test(page.url())) break;
     if (/\/create(\?|$|\/)/i.test(page.url())) {
+      await sleep(1200);
+      try {
+        const cp = await page.evaluate(PROFILE_SCRIPT);
+        if (Array.isArray(cp?.pairs) && cp.pairs.length) createPairs = cp.pairs;
+      } catch { /* ignore */ }
       const rewritten = page.url().replace(/\/create(?=\?|$|\/)/i, "/view");
       await page.goto(rewritten, { waitUntil: "domcontentloaded" }).catch(() => {});
     }
@@ -927,6 +933,12 @@ export async function scrapeCandidateProfile(page, { afm, fullName, fullNameLati
     profile = await page.evaluate(PROFILE_SCRIPT);
   }
 
+  if (createPairs.length) {
+    profile = {
+      ...(profile || {}),
+      pairs: [...(Array.isArray(profile?.pairs) ? profile.pairs : []), ...createPairs],
+    };
+  }
   if (!stayOnProfile) await gotoCandidates(page).catch(() => {});
   return { ok: true, profile };
 }
