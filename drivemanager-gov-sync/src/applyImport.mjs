@@ -602,9 +602,9 @@ export function profileToStudentPatch(pairs) {
     [/ονομα μητερα|μητρωνυμο/, "motherName"],
     [/^ονομα$|ονομα$/, "firstName"],
     [/ημ.*γενν|γεννησ/, "dob"],
-    [/e-?mail|email/, "email"],
+    [/e-?mail|email|ηλεκτρονικ.*ταχυδρομ/, "email"],
     [/κινητ/, "mobile"],
-    [/τηλεφων/, "phone"],
+    [/τηλεφων|τηλ\b/, "phone"],
   ];
   for (const pair of pairs || []) {
     const label = fold(pair.label);
@@ -622,6 +622,9 @@ export function profileToStudentPatch(pairs) {
       else patch[key] = value;
       break;
     }
+  }
+  if (!patch.mobile && patch.phone && /^(?:30)?69\d{8}$/.test(digits(patch.phone))) {
+    patch.mobile = patch.phone;
   }
   return patch;
 }

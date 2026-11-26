@@ -793,6 +793,15 @@ function buildEnrichQueue(store, scrapedActiveRows) {
     ) {
       item.needProfile = true;
     }
+    // Νέοι μαθητές ή μαθητές χωρίς τηλέφωνο/email στο CRM → άνοιγμα καρτέλας Gov για στοιχεία επικοινωνίας
+    {
+      const st = findStudent(s0.students, afm, item.fullName);
+      const missingContact = !st || (!String(st.mobile || "").trim() && !String(st.phone || "").trim()) || !String(st.email || "").trim();
+      const enr = st ? pickActiveEnrollment(s0, st.id, item.category) : null;
+      if (missingContact && (item.needDee || !enr?.govProfileSyncedAt)) {
+        item.needProfile = true;
+      }
+    }
     // Χωρίς πελάτη/εγγραφή στο CRM → άνοιγμα καρτέλας + ΔΕΕ ακόμα κι αν οι ημ. φαίνονται στο Gov
     if (afm && missingEnrollmentAfms.has(afm)) {
       item.needDee = true;
