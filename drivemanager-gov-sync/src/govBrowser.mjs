@@ -907,11 +907,18 @@ export async function scrapeCandidateProfile(page, { afm, fullName, fullNameLati
   while (Date.now() - tNav < 18000) {
     if (/\/view(\?|$|\/)/i.test(page.url()) && !/\/create/i.test(page.url())) break;
     if (/\/create(\?|$|\/)/i.test(page.url())) {
-      await sleep(1200);
-      try {
-        const cp = await page.evaluate(PROFILE_SCRIPT);
-        if (Array.isArray(cp?.pairs) && cp.pairs.length) createPairs = cp.pairs;
-      } catch { /* ignore */ }
+      const tCreate = Date.now();
+      while (Date.now() - tCreate < 6000) {
+        try {
+          const cp = await page.evaluate(PROFILE_SCRIPT);
+          if (Array.isArray(cp?.pairs) && cp.pairs.length) {
+            createPairs = cp.pairs;
+            const hasContact = cp.pairs.some((p) => /email|κινητ|τηλεφων/i.test(String(p?.label || "")));
+            if (hasContact) break;
+          }
+        } catch { /* ignore */ }
+        await sleep(500);
+      }
       const rewritten = page.url().replace(/\/create(?=\?|$|\/)/i, "/view");
       await page.goto(rewritten, { waitUntil: "domcontentloaded" }).catch(() => {});
     }

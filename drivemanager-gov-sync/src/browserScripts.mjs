@@ -45,6 +45,10 @@ export const PROFILE_SCRIPT = `(() => {
     }
     if (!norm(lbl)) lbl = el.getAttribute("aria-label") || el.getAttribute("placeholder") || el.getAttribute("name") || "";
     if (norm(lbl)) add(lbl, val);
+    const vTrim = norm(val);
+    if (/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(vTrim)) add("Email", vTrim);
+    const vDigits = vTrim.replace(/\\D/g, "");
+    if (/^(?:30)?69\\d{8}$/.test(vDigits)) add("Κινητό", vTrim);
   });
   const practicalExams = [];
   function fold(s) {
