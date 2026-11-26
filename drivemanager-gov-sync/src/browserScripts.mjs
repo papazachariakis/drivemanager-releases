@@ -5,7 +5,7 @@ export const PROFILE_SCRIPT = `(() => {
   const pairs = [];
   const seen = new Set();
   function add(label, value) {
-    const l = norm(label).replace(/[:：]\\s*$/, "");
+    const l = norm(label).replace(/[*:：\\s]+$/, "");
     const v = norm(value);
     if (!l || !v || l.length > 80 || v.length > 240) return;
     if (l === v) return;
@@ -21,6 +21,30 @@ export const PROFILE_SCRIPT = `(() => {
   document.querySelectorAll("tr").forEach((tr) => {
     const cells = Array.from(tr.querySelectorAll("th, td"));
     if (cells.length >= 2) add(cells[0].innerText, cells[1].innerText);
+  });
+  document.querySelectorAll("input, textarea, select").forEach((el) => {
+    const type = String(el.type || "").toLowerCase();
+    if (type === "hidden" || type === "checkbox" || type === "radio" || type === "password" || type === "file" || type === "submit" || type === "button") return;
+    const val = el.tagName === "SELECT"
+      ? (el.options?.[el.selectedIndex]?.text || el.value || "")
+      : (el.value || "");
+    if (!norm(val)) return;
+    let lbl = "";
+    if (el.id) {
+      try {
+        const forLbl = document.querySelector('label[for="' + CSS.escape(el.id) + '"]');
+        if (forLbl) lbl = forLbl.innerText || forLbl.textContent || "";
+      } catch {}
+    }
+    if (!norm(lbl)) {
+      const wrap = el.closest(".MuiFormControl-root, .MuiTextField-root, .form-group, label");
+      if (wrap) {
+        const lEl = wrap.querySelector("label, legend, [class*='InputLabel']");
+        if (lEl) lbl = lEl.innerText || lEl.textContent || "";
+      }
+    }
+    if (!norm(lbl)) lbl = el.getAttribute("aria-label") || el.getAttribute("placeholder") || el.getAttribute("name") || "";
+    if (norm(lbl)) add(lbl, val);
   });
   const practicalExams = [];
   function fold(s) {
