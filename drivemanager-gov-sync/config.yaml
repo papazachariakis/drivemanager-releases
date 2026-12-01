@@ -1,10 +1,14 @@
 name: "DriveManager Gov Sync"
 description: "Αυτόνομος συγχρονισμός Gov (drivers-vehicles.services.gov.gr) για DriveManager"
-version: "0.2.41"
+version: "0.2.42"
 slug: "drivemanager_gov_sync"
 init: false
 startup: "application"
 boot: "auto"
+ingress: true
+ingress_port: 8099
+panel_icon: "mdi:car"
+panel_title: "Gov Sync"
 arch:
   - aarch64
   - amd64

@@ -86,7 +86,7 @@ export function parsePracticalExamResultsFromGovProfile({ text = "", pairs = [],
     String(text || ""),
     ...(pairs || []).map((p) => `${p.label} ${p.value}`),
   ].join("\n");
-  const catAlt = "B121|B17|BE|CE|DE|C1|D1|A1|A2|AM|A|B|C|D";
+  const catAlt = "B121|B17|Β121|Β17|BE|ΒΕ|CE|DE|C1|D1|A1|Α1|A2|Α2|AM|ΑΜ|A|Α|B|Β|C|D";
   const resultAlt = "Επέτυχ\\w*|Απέτυχ\\w*|Επιτυχ\\w*|Αποτυχ\\w*|Ανεπιτυχ\\w*";
   const rowRe = new RegExp(
     `(\\d{1,2}[./-]\\d{1,2}[./-]\\d{2,4})\\s+(${catAlt})\\s+(\\d{1,2}[./-]\\d{1,2}[./-]\\d{2,4})\\s+(\\d{1,2}[:.]\\d{2})([\\s\\S]{0,180}?)(${resultAlt})`,
