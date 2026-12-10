@@ -201,8 +201,8 @@ export async function refreshDriveManagerSessionIfNeeded(opts = {}) {
   ).trim();
   const anon = String(env.SUPABASE_ANON_KEY || config.supabaseAnonKey || "").trim();
   const url = String(env.SUPABASE_URL || config.supabaseUrl || "").replace(/\/$/, "");
-  const email = String(env.DM_EMAIL || config.dmEmail || "").trim().toLowerCase();
-  const password = String(env.DM_PASSWORD || process.env.DM_PASSWORD || "");
+  const email = String(process.env.DM_EMAIL || env.DM_EMAIL || config.dmEmail || "").trim().toLowerCase();
+  const password = String(process.env.DM_PASSWORD || env.DM_PASSWORD || "");
 
   if (!url || !anon) {
     console.warn("[auth] λείπει SUPABASE_URL / ANON_KEY");
@@ -253,6 +253,7 @@ export async function refreshDriveManagerSessionIfNeeded(opts = {}) {
     console.warn("[auth] λείπει SUPABASE_REFRESH_TOKEN");
   }
 
+  let passwordErr = "";
   if (email && password) {
     try {
       const session = await loginWithPassword(url, anon, email, password);
@@ -261,7 +262,8 @@ export async function refreshDriveManagerSessionIfNeeded(opts = {}) {
       console.log("[auth] DriveManager session ανανεώθηκε (password)");
       return true;
     } catch (err) {
-      console.warn(`[auth] password login απέτυχε: ${err?.message || err}`);
+      passwordErr = String(err?.message || err);
+      console.warn(`[auth] password login απέτυχε: ${passwordErr}`);
       if (err?.code === "AUTH_RATE_LIMIT") {
         if (access && ttl != null && ttl > 60) {
           config.supabaseKey = access;
@@ -282,7 +284,9 @@ export async function refreshDriveManagerSessionIfNeeded(opts = {}) {
   }
 
   throw new Error(
-    "Η σύνδεση DriveManager έληξε (άκυρο refresh token). "
-      + "Στο παράθυρο Gov Sync βάλε email + κωδικό σχολής και πάτα «Σύνδεση DriveManager», μετά Sync τώρα.",
+    passwordErr
+      ? `Αποτυχία σύνδεσης DriveManager (${email}): ${passwordErr}`
+      : "Η σύνδεση DriveManager έληξε (άκυρο refresh token). "
+        + "Στο παράθυρο Gov Sync βάλε email + κωδικό σχολής και πάτα «Σύνδεση DriveManager», μετά Sync τώρα.",
   );
 }
