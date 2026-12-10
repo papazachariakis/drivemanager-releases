@@ -162,7 +162,7 @@ export const PROFILE_SCRIPT = `(() => {
   };
 })()`;
 
-export function buildOpenDetailScript({ afm, fullName, fullNameLatin }) {
+export function buildOpenDetailScript({ afm, fullName, fullNameLatin, allowExtension = false }) {
   return `(() => {
     function fold(s) {
       return String(s || "").replace(/\\s+/g, " ").trim().toLowerCase()
@@ -196,7 +196,7 @@ export function buildOpenDetailScript({ afm, fullName, fullNameLatin }) {
     const preferred = hits.find((h) => !h.isExtension) || hits[0];
     const target = preferred?.tr || null;
     if (!target) return { ok: false, error: "Δεν βρέθηκε η γραμμή υποψηφίου στη λίστα" };
-    if (preferred?.isExtension) {
+    if (preferred?.isExtension && !${JSON.stringify(!!allowExtension)}) {
       return { ok: false, error: "Μόνο καρτέλα επέκτασης άδειας", skipExtension: true };
     }
     function hrefOf(a) { return String(a.getAttribute("href") || a.href || ""); }

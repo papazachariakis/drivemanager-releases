@@ -881,7 +881,7 @@ export async function capturePdfAfter(page, triggerFn, timeoutMs = 22000) {
   };
 }
 
-export async function scrapeCandidateProfile(page, { afm, fullName, fullNameLatin, stayOnProfile = false } = {}) {
+export async function scrapeCandidateProfile(page, { afm, fullName, fullNameLatin, stayOnProfile = false, allowExtension = false } = {}) {
   const digits = String(afm || "").replace(/\D/g, "");
   await gotoCandidates(page);
   if (digits) {
@@ -899,7 +899,7 @@ export async function scrapeCandidateProfile(page, { afm, fullName, fullNameLati
     }
   }
 
-  const opened = await page.evaluate(buildOpenDetailScript({ afm: digits, fullName, fullNameLatin }));
+  const opened = await page.evaluate(buildOpenDetailScript({ afm: digits, fullName, fullNameLatin, allowExtension }));
   if (!opened?.ok) return opened;
 
   let createPairs = [];

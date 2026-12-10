@@ -625,6 +625,15 @@ export function profileToStudentPatch(pairs) {
         patch.dob = `${y}-${String(Number(m[2])).padStart(2, "0")}-${String(Number(m[1])).padStart(2, "0")}`;
       } else if (key === "afm" || key === "amka" || key === "postalCode") {
         patch[key] = digits(value);
+      } else if (key === "phone") {
+        const d = digits(value).replace(/^30(?=69\d{8}$)/, "");
+        if (/^69\d{8}$/.test(d) && !patch.mobile) {
+          patch.mobile = d;
+        } else {
+          patch.phone = value;
+        }
+      } else if (key === "mobile") {
+        patch.mobile = digits(value).replace(/^30(?=69\d{8}$)/, "") || value;
       } else if (key === "street") {
         const sm = value.match(/^(.+?)\s+(\d+[A-Za-zΑ-Ωα-ω]?)$/);
         if (sm) {

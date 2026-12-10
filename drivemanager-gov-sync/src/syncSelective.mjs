@@ -169,21 +169,9 @@ export function filterCandidateRowsByDeeCutoff(rows, cutoffIso, missingDeeAfms =
     const expiry = toIsoDate(row?.deeExpiry ?? row?.deeExpire ?? "");
     const issuedBlank = !issued;
     const expiryBlank = !expiry;
-    // Κενές ημ. έκδοσης+λήξης στο list → πιθανό νέο/εκκρεμές ΔΕΕ
+    // Κενές ημ. έκδοσης+λήξης στο list → νέο/εκκρεμές ΔΕΕ ή μαθητής χωρίς ΔΕΕ ακόμα (πάντα κράτα)
     if (issuedBlank && expiryBlank) {
-      const hasIssuedKey = Object.prototype.hasOwnProperty.call(row || {}, "deeIssued")
-        || Object.prototype.hasOwnProperty.call(row || {}, "deeIssue");
-      const hasExpiryKey = Object.prototype.hasOwnProperty.call(row || {}, "deeExpiry")
-        || Object.prototype.hasOwnProperty.call(row || {}, "deeExpire");
-      if (hasIssuedKey || hasExpiryKey) return true;
-      const blob = [
-        row?.status,
-        row?.rowText,
-        ...(Array.isArray(row?.buttons) ? row.buttons : []),
-        ...(Array.isArray(row?.cells) ? row.cells : []),
-      ].filter(Boolean).join(" ");
-      if (/εγκεκριμ|ψηφιακ|δελτιου εκπαιδευσ|χωρις\s*δελτι/i.test(blob)) return true;
-      return false;
+      return true;
     }
     if (issuedBlank && expiry) return true; // ΔΕΕ υπάρχει (έχει λήξη)
     if (!hasCut) return true;

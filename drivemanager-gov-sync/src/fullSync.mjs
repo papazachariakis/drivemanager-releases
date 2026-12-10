@@ -887,6 +887,7 @@ async function enrichCandidates(page, store, rows) {
           fullName,
           fullNameLatin: fullName,
           stayOnProfile: !!row.needDee,
+          allowExtension: true,
         });
         if (!scraped?.ok) {
           failed += 1;

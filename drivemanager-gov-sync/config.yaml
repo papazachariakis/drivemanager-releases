@@ -1,6 +1,6 @@
 name: "DriveManager Gov Sync"
 description: "Αυτόνομος συγχρονισμός Gov (drivers-vehicles.services.gov.gr) για DriveManager"
-version: "0.2.42"
+version: "0.2.43"
 slug: "drivemanager_gov_sync"
 init: false
 startup: "application"
