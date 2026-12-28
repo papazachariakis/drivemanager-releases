@@ -359,6 +359,14 @@ export function parseSignedDeeText(fullText) {
       },
     });
   }
+  // Αν η κοινή ΗΜ/ΝΙΑ ΛΗΞΗΣ (merged cell) βρέθηκε σε επόμενη γραμμή του πίνακα, συμπλήρωσέ τη σε όλες τις κατηγορίες
+  for (const c of categories) {
+    if (c.dee) {
+      if (!c.dee.expiry && expiry) c.dee.expiry = expiry;
+      if (!c.dee.issueDate && issueDate) c.dee.issueDate = issueDate;
+      if (!c.dee.startAllowed && (created?.date || issueDate)) c.dee.startAllowed = created?.date || issueDate;
+    }
+  }
   const startAllowed = created?.date || issueDate;
   const existingCategories = licenseNumber
     ? extractExistingLicenseCategories(fullText, issueDate)

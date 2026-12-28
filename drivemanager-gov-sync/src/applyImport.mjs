@@ -607,12 +607,15 @@ export function profileToStudentPatch(pairs) {
     [/τηλεφων|τηλ\b/, "phone"],
     [/^χωρα$|^χωρα\s/, "birthCountry"],
     [/^τοπος$|τοπος\s*γενν/, "birthPlace"],
-    [/^δημος$|^πολη$/, "city"],
+    [/περιφερειακη\s*ενοτητα/, "regionalUnit"],
+    [/^περιφερεια$/, "region"],
+    [/^δημος$/, "municipality"],
+    [/^πολη$/, "city"],
     [/διευθυνση\s*κατοικ|^διευθυνση$/, "street"],
     [/ταχυδρομικ|^τ\.?κ\.?$/, "postalCode"],
   ];
   for (const pair of pairs || []) {
-    const label = fold(pair.label);
+    const label = fold(pair.label).replace(/[\s*:：]+$/g, "");
     const value = String(pair.value || "").trim();
     if (!value) continue;
     for (const [re, key] of map) {
@@ -634,7 +637,11 @@ export function profileToStudentPatch(pairs) {
         }
       } else if (key === "mobile") {
         patch.mobile = digits(value).replace(/^30(?=69\d{8}$)/, "") || value;
+      } else if (key === "municipality") {
+        patch.municipality = value;
+        if (!patch.city) patch.city = value;
       } else if (key === "street") {
+        patch.address = value;
         const sm = value.match(/^(.+?)\s+(\d+[A-Za-zΑ-Ωα-ω]?)$/);
         if (sm) {
           patch.street = sm[1].trim();
