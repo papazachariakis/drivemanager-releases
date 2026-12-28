@@ -475,11 +475,16 @@ export async function downloadSignedDeePdf(page, { afm, fullName }) {
     fullName,
     fullNameLatin: fullName,
     stayOnProfile: true,
+    allowExtension: true,
   });
   if (!opened?.ok) return opened;
 
-  await sleep(600);
-  const found = await page.evaluate(deeButtonScript());
+  let found = null;
+  for (let attempt = 0; attempt < 10; attempt += 1) {
+    await sleep(attempt === 0 ? 600 : 350);
+    found = await page.evaluate(deeButtonScript());
+    if (found?.ok) break;
+  }
   if (!found?.ok) return found;
 
   // Το ψηφιακό ΔΕΕ ανοίγει σε dilosi.services.gov.gr/show/… (HTML viewer + Αποθήκευση)

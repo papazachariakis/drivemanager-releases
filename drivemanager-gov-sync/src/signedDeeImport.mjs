@@ -185,14 +185,14 @@ function realLicenseNumber(raw) {
   return num;
 }
 
-/** Κατηγορίες υφιστάμενης άδειας από «ΑΡΙΘΜΟΣ ΑΔΕΙΑΣ … 690010715 (AM, B)». */
+/** Κατηγορίες υφιστάμενης άδειας από «ΑΡΙΘΜΟΣ ΑΔΕΙΑΣ … 690010715 (AM, B)» ή «ΚΑΤΕΧΟΜΕΝΗΣ ΑΔΕΙΑΣ ΟΔΗΓΗΣΗΣ: 540278547 [B]». */
 function extractExistingLicenseCategories(fullText, issueDate = "") {
   const chunks = [];
-  const licenseLineRx = /ΑΡ(?:ΙΘΜ(?:ΟΣ|ΟΙ)|\.)?\s*ΑΔΕΙΑΣ?\s*ΟΔΗΓΗΣΗΣ/i;
+  const licenseLineRx = /(?:ΑΡ(?:ΙΘΜ(?:ΟΣ|ΟΙ)|\.)?|ΚΑΤΕΧΟΜΕΝΗΣ)\s*ΑΔΕΙΑΣ?\s*ΟΔΗΓΗΣΗΣ/i;
   for (const line of String(fullText || "").split(/\n/)) {
     if (licenseLineRx.test(line)) chunks.push(line);
   }
-  const block = String(fullText || "").match(/ΑΡ(?:ΙΘΜ(?:ΟΣ|ΟΙ)|\.)?\s*ΑΔΕΙΑΣ?\s*ΟΔΗΓΗΣΗΣ[\s\S]{0,180}/i);
+  const block = String(fullText || "").match(/(?:ΑΡ(?:ΙΘΜ(?:ΟΣ|ΟΙ)|\.)?|ΚΑΤΕΧΟΜΕΝΗΣ)\s*ΑΔΕΙΑΣ?[\s\r\n]+ΟΔΗΓΗΣΗΣ[\s\S]{0,180}/i);
   if (block?.[0]) chunks.push(block[0]);
 
   const categories = [];
@@ -287,32 +287,23 @@ export function parseSignedDeeText(fullText) {
   const idNumber = fieldAfter(fullText, ["ΤΑΥΤΟΠΟΙΗΣΗΣ", "ΑΡ. ΤΑΥΤΟΠΟΙΗΣΗΣ", "ΔΕΛΤΙΟ ΤΑΥΤΟΤΗΤΑΣ"]).replace(/\s/g, "");
   const afm = digits(fieldAfter(fullText, ["ΑΦΜ", "Α.Φ.Μ"]));
   const licenseRaw = fieldAfter(fullText, [
+    "ΚΑΤΕΧΟΜΕΝΗΣ ΑΔΕΙΑΣ ΟΔΗΓΗΣΗΣ",
     "ΑΡΙΘΜΟΣ ΑΔΕΙΑΣ ΟΔΗΓΗΣΗΣ",
     "ΑΡ. ΑΔΕΙΑΣ ΟΔΗΓΗΣΗΣ",
     "ΑΡΙΘΜΟΙ ΑΔΕΙΑΣ ΟΔΗΓΗΣΗΣ",
     "ΑΡΙΘΜΟΣ ΑΔΕΙΑΣ",
     "ΑΡ. ΑΔΕΙΑΣ",
     "ΑΔΕΙΑ ΟΔΗΓΗΣΗΣ",
-  ]);
+  ]) || (String(fullText || "").match(/(?:ΑΡΙΘΜ(?:ΟΣ|\.)?|ΚΑΤΕΧΟΜΕΝΗΣ)\s*ΑΔΕΙΑΣ?[\s\r\n]+ΟΔΗΓΗΣΗΣ\s*[:：-]?\s*[\r\n\s]*([A-ZΑ-Ω]{0,3}\s*\d{5,12})/i)?.[1] || "");
   const licenseNumber = realLicenseNumber(licenseRaw);
-  const issueDate = parseGreekDate(fieldAfter(fullText, ["ΗΜ/ΝΙΑ ΕΚΔΟΣΗΣ", "ΗΜΕΡΟΜΗΝΙΑ ΕΚΔΟΣΗΣ"]));
-  const expiry = parseGreekDate(fieldAfter(fullText, ["ΗΜ/ΝΙΑ ΛΗΞΗΣ", "ΗΜΕΡΟΜΗΝΙΑ ΛΗΞΗΣ"]));
+  let issueDate = parseGreekDate(fieldAfter(fullText, ["ΗΜ/ΝΙΑ ΕΚΔΟΣΗΣ", "ΗΜΕΡΟΜΗΝΙΑ ΕΚΔΟΣΗΣ"]));
+  let expiry = parseGreekDate(fieldAfter(fullText, ["ΗΜ/ΝΙΑ ΛΗΞΗΣ", "ΗΜΕΡΟΜΗΝΙΑ ΛΗΞΗΣ"]));
   const created = extractDeeCreatedAtFromText(fullText);
-  const startAllowed = created?.date || issueDate;
-  const existingCategories = licenseNumber
-    ? extractExistingLicenseCategories(fullText, issueDate)
-    : [];
   const protocolFallback = (String(fullText).match(/\b\d{3,8}\/\d{4}\b/) || [])[0] || "";
-
-  const deeBase = {
-    issueDate,
-    expiry,
-    startAllowed,
-    ...(created?.dateTime ? { createdAt: created.dateTime } : {}),
-  };
 
   const categories = [];
   const seen = new Set();
+  // 1) Προηγούμενος μορφότυπος: "ΑΡ. ΠΡΩΤΟΚ.: 015054/2026 - A2 [ΑΥΤΟΜΑΤΟ]"
   const catRe = /ΑΡ\.\s*ΠΡΩΤΟΚ\.\s*:\s*(\d+\/\d+)\s*[-–]\s*([A-Z0-9]+)(\s+ΑΥΤΟΜΑΤΟ)?/gi;
   let m;
   while ((m = catRe.exec(fullText))) {
@@ -329,9 +320,55 @@ export function parseSignedDeeText(fullText) {
       cat,
       isAuto,
       protocol: m[1],
-      dee: { ...deeBase, number: m[1] },
+      dee: {
+        issueDate,
+        expiry,
+        startAllowed: created?.date || issueDate,
+        ...(created?.dateTime ? { createdAt: created.dateTime } : {}),
+        number: m[1],
+      },
     });
   }
+  // 2) Νέος μορφότυπος πίνακα gov.gr: "ΚΑΤΗΓΟΡΙΑ | ΑΡΙΘΜ. ΠΡΩΤΟΚ. | ΗΜ/ΝΙΑ ΕΚΔΟΣΗΣ | [ΗΜ/ΝΙΑ ΛΗΞΗΣ (κοινή σε merged cell)]"
+  const tableRowRe = /\b(AM|A1|A2|A|B121|B17|B|BE|C1|C|CE|D1|D|DE)\b(?:\s+(ΑΥΤΟΜΑΤΟ))?[\s\r\n]+(\d{3,8}\/\d{4})[\s\r\n]+(\d{1,2}[./-]\d{1,2}[./-]\d{2,4})(?:[\s\r\n]+(\d{1,2}[./-]\d{1,2}[./-]\d{2,4}))?/gi;
+  while ((m = tableRowRe.exec(fullText))) {
+    const cat = String(m[1] || "").toUpperCase().trim();
+    const rowProto = m[3].trim();
+    const rowIssue = parseGreekDate(m[4]);
+    const rowExpiry = m[5] ? parseGreekDate(m[5]) : "";
+    if (rowIssue && (!issueDate || categories.length === 0)) issueDate = rowIssue;
+    if (rowExpiry && (!expiry || categories.length === 0)) expiry = rowExpiry;
+    if (!CATEGORIES.includes(cat) || seen.has(cat)) continue;
+    seen.add(cat);
+    let isAuto = !!m[2];
+    const codeRe = new RegExp(`${cat}:\\s*([^\\nB-Z]+)`, "i");
+    const cm = String(fullText).match(codeRe);
+    if (cm && String(cm[1]).split(/[\s,]+/).some((cd) => cd.startsWith("078") || cd === "07800")) {
+      isAuto = true;
+    }
+    categories.push({
+      cat,
+      isAuto,
+      protocol: rowProto,
+      dee: {
+        issueDate: rowIssue || issueDate,
+        expiry: rowExpiry || expiry,
+        startAllowed: created?.date || rowIssue || issueDate,
+        ...(created?.dateTime ? { createdAt: created.dateTime } : {}),
+        number: rowProto,
+      },
+    });
+  }
+  const startAllowed = created?.date || issueDate;
+  const existingCategories = licenseNumber
+    ? extractExistingLicenseCategories(fullText, issueDate)
+    : [];
+  const deeBase = {
+    issueDate,
+    expiry,
+    startAllowed,
+    ...(created?.dateTime ? { createdAt: created.dateTime } : {}),
+  };
   if (!categories.length) {
     for (const cat of CATEGORIES) {
       const re = new RegExp(`\\b${cat}\\b`);
