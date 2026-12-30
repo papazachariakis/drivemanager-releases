@@ -7,6 +7,19 @@ import {
   readPaginatorState,
   clickPaginatorNext,
 } from "./govBrowser.mjs";
+import { readPdfTextFromBuffer } from "./signedDeeImport.mjs";
+
+async function rejectIfBlankMnemonicPdf(res) {
+  if (!res?.ok || !res.base64) return res;
+  try {
+    const buf = Buffer.from(res.base64, "base64");
+    const text = await readPdfTextFromBuffer(buf).catch(() => "");
+    if (String(text || "").trim().length < 25 && buf.length < 25000) {
+      return { ok: false, error: "Κενό PDF μνημονίου από gov.gr — θα ξαναπροσπαθήσει στο επόμενο sync" };
+    }
+  } catch { /* ignore check error */ }
+  return res;
+}
 
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 const PRACTICE_URL = "https://drivers-vehicles.services.gov.gr/driving-school/candidates/practice";
@@ -313,7 +326,7 @@ export async function downloadMnemonicPdf(page, item) {
       }, 22000);
       if (clicked.ok) {
         clicked.filename = "mnimonio.pdf";
-        return clicked;
+        return rejectIfBlankMnemonicPdf(clicked);
       }
     } else {
       lastListError = foundList?.error || lastListError;
@@ -332,6 +345,7 @@ export async function downloadMnemonicPdf(page, item) {
     fullName,
     fullNameLatin: fullName,
     stayOnProfile: true,
+    allowExtension: true,
   });
   if (!opened?.ok) {
     return {
@@ -359,7 +373,7 @@ export async function downloadMnemonicPdf(page, item) {
     if (!r?.ok) throw new Error(r?.error || "mnemonic detail click failed");
   }, 22000);
   if (clicked.ok) clicked.filename = "mnimonio.pdf";
-  return clicked.ok ? clicked : { ok: false, error: clicked.error || "Δεν συνελήφθη PDF μνημονίου" };
+  return clicked.ok ? rejectIfBlankMnemonicPdf(clicked) : { ok: false, error: clicked.error || "Δεν συνελήφθη PDF μνημονίου" };
 }
 
 /** Εύρεση κουμπιού ψηφιακού ΔΕΕ — χωρίς generic «pdf/λήψη» (αποφεύγει 25s hang). */
